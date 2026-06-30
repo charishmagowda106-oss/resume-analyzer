@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered Resume and Cover Letter Analyzer. Optimize your resume for job roles, perform skill gap analysis, and generate tailored cover letters client-side.">
+    <title>AI Resume & Cover Letter Analyzer - Job Application Optimizer</title>
+    
+    <!-- Google Fonts: Outfit (headings) and Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- PDF.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- App Container -->
+    <div class="app-container">
+        
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <div class="logo-icon">
+                        <i data-lucide="sparkles"></i>
+                    </div>
+                    <h1>ResuAI <span class="accent-text">Optimizer</span></h1>
+                </div>
+                <div class="header-actions">
+                    <button id="btn-open-settings" class="btn btn-secondary" title="Configure API Settings">
+                        <i data-lucide="settings"></i>
+                        <span>API Configuration</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+        <!-- Main Application Area -->
+        <main class="app-main">
+            
+            <!-- Setup Notice (displayed if API Key is missing and using Direct mode) -->
+            <div id="api-alert" class="api-alert-banner hidden">
+                <div class="alert-content">
+                    <i data-lucide="alert-triangle"></i>
+                    <p id="api-alert-text">API Key is not configured. Please click "API Configuration" to enter your Gemini API Key or switch to Local Backend mode.</p>
+                </div>
+            </div>
+            <!-- Input Screen (Form) -->
+            <section id="form-section" class="card main-card active">
+                <div class="section-header">
+                    <h2>Analyze Your Application</h2>
+                    <p class="subtitle">Upload your resume and details to see how well you match the role and get tailored recommendations.</p>
+                </div>
+                <form id="analyzer-form" novalidate>
+                    <!-- Grid Layout for Inputs -->
+                    <div class="form-grid">
+                        
+                        <!-- Left Panel: Job Details -->
+                        <div class="form-panel-left">
+                            <div class="form-group">
+                                <label for="job-title">Job Title <span class="required">*</span></label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="briefcase" class="input-icon"></i>
+                                    <input type="text" id="job-title" placeholder="e.g. Senior Frontend Engineer" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="company-name">Company Name</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="building-2" class="input-icon"></i>
+                                    <input type="text" id="company-name" placeholder="e.g. Google">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="job-description">Job Description <span class="required">*</span></label>
+                                <textarea id="job-description" rows="10" placeholder="Paste the complete job description, key requirements, and responsibilities here..." required></textarea>
+                            </div>
+                        </div>
+                        <!-- Right Panel: Files & Cover Letter -->
+                        <div class="form-panel-right">
+                            
+                            <!-- Resume Upload (PDF) -->
+                            <div class="form-group">
+                                <label>Resume (PDF) <span class="required">*</span></label>
+                                <div id="resume-drag-drop" class="upload-zone">
+                                    <input type="file" id="resume-file" accept=".pdf" class="file-input">
+                                    <div class="upload-zone-content">
+                                        <div class="upload-icon-circle">
+                                            <i data-lucide="file-text"></i>
+                                        </div>
+                                        <p class="upload-text-main">Drag and drop your PDF resume here</p>
+                                        <p class="upload-text-sub">or click to browse from device</p>
+                                        <span class="file-spec">PDF format only (Max 10MB)</span>
+                                    </div>
+                                    <div id="resume-file-info" class="file-info hidden">
+                                        <i data-lucide="check-circle" class="success-icon"></i>
+                                        <span class="file-name" id="resume-display-name">resume.pdf</span>
+                                        <button type="button" id="btn-remove-resume" class="btn-remove-file" title="Remove File">
+                                            <i data-lucide="x"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="resume-status" class="parsing-status hidden">
+                                    <span class="spinner-small"></span>
+                                    <span id="resume-status-text">Parsing PDF text...</span>
+                                </div>
+                            </div>
+                            <!-- Cover Letter Option (Optional) -->
+                            <div class="form-group">
+                                <div class="cover-letter-header">
+                                    <label>Cover Letter (Optional)</label>
+                                    <div class="toggle-switch-wrapper">
+                                        <span class="toggle-label" id="toggle-label-text">Paste Text</span>
+                                        <button type="button" id="cover-letter-toggle" class="toggle-switch" aria-label="Toggle Cover Letter Input Method">
+                                            <span class="toggle-slider"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Cover Letter Text Input -->
+                                <div id="cover-letter-text-container" class="cover-letter-input-container">
+                                    <textarea id="cover-letter-text" rows="7" placeholder="Paste your existing cover letter here to get it optimized, or leave blank to generate a brand new one..."></textarea>
+                                </div>
+                                <!-- Cover Letter File Upload -->
+                                <div id="cover-letter-file-container" class="cover-letter-input-container hidden">
+                                    <div id="cover-letter-drag-drop" class="upload-zone">
+                                        <input type="file" id="cover-letter-file" accept=".pdf" class="file-input">
+                                        <div class="upload-zone-content">
+                                            <div class="upload-icon-circle">
+                                                <i data-lucide="file-edit"></i>
+                                            </div>
+                                            <p class="upload-text-main">Drag and drop your cover letter PDF</p>
+                                            <p class="upload-text-sub">or click to browse from device</p>
+                                        </div>
+                                        <div id="cover-letter-file-info" class="file-info hidden">
+                                            <i data-lucide="check-circle" class="success-icon"></i>
+                                            <span class="file-name" id="cover-letter-display-name">cover-letter.pdf</span>
+                                            <button type="button" id="btn-remove-cl" class="btn-remove-file" title="Remove File">
+                                                <i data-lucide="x"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="cl-status" class="parsing-status hidden">
+                                        <span class="spinner-small"></span>
+                                        <span id="cl-status-text">Parsing PDF text...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Form Footer -->
+                    <div class="form-actions">
+                        <button type="submit" id="btn-analyze" class="btn btn-primary btn-large">
+                            <i data-lucide="play-circle"></i>
+                            <span>Analyze Suitability</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+            <!-- Loading Screen Section -->
+            <section id="loading-section" class="card loading-card hidden">
+                <div class="loading-wrapper">
+                    <div class="glowing-spinner">
+                        <div class="spinner-ring"></div>
+                        <div class="spinner-core">
+                            <i data-lucide="brain-circuit" class="pulse-icon"></i>
+                        </div>
+                    </div>
+                    <h2 id="loading-title">Initiating Analysis</h2>
+                    <p id="loading-subtitle" class="loading-message">Reading document contents...</p>
+                    
+                    <div class="loading-steps">
+                        <div class="step-item active" id="step-pdf">
+                            <i data-lucide="check" class="step-check"></i>
+                            <span>Extracting Resume & Cover Letter text</span>
+                        </div>
+                        <div class="step-item" id="step-align">
+                            <span class="step-bullet"></span>
+                            <span>Comparing qualifications against requirements</span>
+                        </div>
+                        <div class="step-item" id="step-swot">
+                            <span class="step-bullet"></span>
+                            <span>Generating SWOT Matrix and Skill Gaps</span>
+                        </div>
+                        <div class="step-item" id="step-optimize">
+                            <span class="step-bullet"></span>
+                            <span>Drafting tailored re-writes and cover letter</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- Dashboard Screen Section -->
+            <section id="dashboard-section" class="dashboard-container hidden">
+                
+                <!-- Back Button / Top summary -->
+                <div class="dashboard-header-bar">
+                    <button id="btn-back-to-form" class="btn btn-secondary btn-icon-only" title="Edit inputs">
+                        <i data-lucide="arrow-left"></i>
+                        <span>Edit Inputs</span>
+                    </button>
+                    <div class="role-summary-badge">
+                        <span id="summary-job-title" class="role-title">Frontend Engineer</span>
+                        <span class="role-sep">@</span>
+                        <span id="summary-company" class="role-company">Google</span>
+                    </div>
+                </div>
+                <!-- Primary Match Highlights -->
+                <div class="highlight-grid">
+                    
+                    <!-- Score Dial Panel -->
+                    <div class="card score-card">
+                        <h3>Match Score</h3>
+                        <div class="score-visual-container">
+                            <div class="score-circle-wrapper">
+                                <svg class="score-ring" viewBox="0 0 120 120">
+                                    <circle class="score-ring-bg" cx="60" cy="60" r="50" />
+                                    <circle id="score-ring-fill" class="score-ring-fill" cx="60" cy="60" r="50" style="stroke-dasharray: 314.16; stroke-dashoffset: 314.16;" />
+                                </svg>
+                                <div class="score-value-overlay">
+                                    <span id="score-number" class="score-number">0</span><span class="score-percent">%</span>
+                                </div>
+                            </div>
+                            <div class="verdict-wrapper">
+                                <span id="match-verdict-badge" class="badge badge-neutral">Pending</span>
+                                <p id="match-verdict-desc" class="verdict-summary">Analyzing match data...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Key Insights (Pros & Cons) -->
+                    <div class="card insights-card">
+                        <h3>Executive Evaluation</h3>
+                        <div class="insights-container">
+                            <div class="insight-block pros">
+                                <h4><i data-lucide="plus-circle" class="pro-icon"></i> Primary Alignments</h4>
+                                <ul id="pros-list" class="list-bullet shadow-list">
+                                    <!-- Populated dynamically -->
+                                </ul>
+                            </div>
+                            <div class="insight-block cons">
+                                <h4><i data-lucide="minus-circle" class="con-icon"></i> Main Gaps / Risks</h4>
+                                <ul id="cons-list" class="list-bullet shadow-list">
+                                    <!-- Populated dynamically -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Secondary Matrix: SWOT -->
+                <div class="card swot-card">
+                    <h3>SWOT Analysis</h3>
+                    <p class="subtitle">Detailed analysis of your profile relative to this specific job market opportunity.</p>
+                    <div class="swot-grid">
+                        <div class="swot-box strengths">
+                            <div class="swot-header">
+                                <i data-lucide="shield-check"></i>
+                                <span>Strengths</span>
+                            </div>
+                            <ul id="swot-strengths" class="swot-list"></ul>
+                        </div>
+                        <div class="swot-box weaknesses">
+                            <div class="swot-header">
+                                <i data-lucide="shield-alert"></i>
+                                <span>Weaknesses</span>
+                            </div>
+                            <ul id="swot-weaknesses" class="swot-list"></ul>
+                        </div>
+                        <div class="swot-box opportunities">
+                            <div class="swot-header">
+                                <i data-lucide="trending-up"></i>
+                                <span>Opportunities</span>
+                            </div>
+                            <ul id="swot-opportunities" class="swot-list"></ul>
+                        </div>
+                        <div class="swot-box threats">
+                            <div class="swot-header">
+                                <i data-lucide="alert-octagon"></i>
+                                <span>Threats</span>
+                            </div>
+                            <ul id="swot-threats" class="swot-list"></ul>
+                        </div>
+                    </div>
+                </div>
+                <!-- Deep Dive Detail Tabs Section -->
+                <div class="card tabs-card">
+                    <div class="tab-navigation" role="tablist">
+                        <button id="tab-btn-skills" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-content-skills">
+                            <i data-lucide="cpu"></i> Skill Comparison
+                        </button>
+                        <button id="tab-btn-resume" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-content-resume">
+                            <i data-lucide="pencil-ruler"></i> Resume Re-writes
+                        </button>
+                        <button id="tab-btn-cover" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-content-cover">
+                            <i data-lucide="mail"></i> Cover Letter Helper
+                        </button>
+                    </div>
+                    <div class="tab-panels">
+                        <!-- Tab 1: Skills & Keywords -->
+                        <div id="tab-content-skills" class="tab-panel active" role="tabpanel">
+                            <div class="skills-tab-layout">
+                                <div class="skills-block-section">
+                                    <h4>Matched Skills & Technologies</h4>
+                                    <p class="panel-desc">Key requirements from the job description found on your resume.</p>
+                                    <div id="matched-skills-container" class="skills-flex">
+                                        <!-- Dynamic tags -->
+                                    </div>
+                                </div>
+                                <div class="skills-block-section">
+                                    <h4>Missing or Weak Skills</h4>
+                                    <p class="panel-desc">Important requirements from the job description not clearly presented on your resume.</p>
+                                    <div id="missing-skills-container" class="skills-flex">
+                                        <!-- Dynamic tags -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Tab 2: Resume Content Suggestions -->
+                        <div id="tab-content-resume" class="tab-panel" role="tabpanel">
+                            <h4>Impact-driven Resume Enhancements</h4>
+                            <p class="panel-desc">Specific suggestions to restructure your experience and rewrite bullet points to match the job's focus areas.</p>
+                            <div id="resume-suggestions-container" class="suggestions-timeline">
+                                <!-- Dynamically populated cards -->
+                            </div>
+                        </div>
+                        <!-- Tab 3: Cover Letter analysis & generated text -->
+                        <div id="tab-content-cover" class="tab-panel" role="tabpanel">
+                            <div class="cover-letter-tab-layout">
+                                <!-- Critique Panel -->
+                                <div class="cover-critique-section">
+                                    <h4>Current Cover Letter Critique</h4>
+                                    <p id="cl-critique-desc" class="panel-desc">How well your submitted cover letter bridges your resume and the target role.</p>
+                                    <ul id="cl-critique-list" class="list-bullet shadow-list">
+                                        <!-- Dynamic items -->
+                                    </ul>
+                                </div>
+                                
+                                <!-- Editor Draft Panel -->
+                                <div class="cover-draft-section">
+                                    <div class="draft-header">
+                                        <h4>Tailored Cover Letter Draft</h4>
+                                        <button id="btn-copy-cover" class="btn btn-secondary btn-small">
+                                            <i data-lucide="copy"></i> Copy Draft
+                                        </button>
+                                    </div>
+                                    <p class="panel-desc">A professionally structured cover letter custom-written to highlight your matches and explain gaps.</p>
+                                    <div class="draft-content-wrapper">
+                                        <pre id="cl-draft-text" class="draft-text-box">Generating custom draft...</pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <!-- Config Modal Settings -->
+        <div id="settings-modal" class="modal-overlay hidden">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3><i data-lucide="sliders-horizontal"></i> API Configurations</h3>
+                    <button id="btn-close-settings" class="btn-close-modal" title="Close settings">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-intro">Your settings are saved locally in your browser's local storage and never transmitted to any third-party servers (except directly to Google's Gemini API endpoint).</p>
+                    
+                    <form id="settings-form">
+                        
+                        <!-- Toggle API Source (Backend Server vs Client Direct) -->
+                        <div class="form-group">
+                            <label for="settings-api-source">API Connection Method</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="network" class="input-icon"></i>
+                                <select id="settings-api-source">
+                                    <option value="backend" selected>Local Node.js Backend (Recommended)</option>
+                                    <option value="direct">Direct Client-Side (Requires API Key)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <!-- Backend API URL Option -->
+                        <div id="settings-backend-group" class="form-group">
+                            <label for="settings-backend-url">Backend Server URL</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="server" class="input-icon"></i>
+                                <input type="text" id="settings-backend-url" value="http://localhost:5000" placeholder="e.g. http://localhost:5000">
+                            </div>
+                            <small class="help-text">The URL of your running backend/server.js node server.</small>
+                        </div>
+                        <!-- Direct Mode Gemini API Key (Visible only in direct mode) -->
+                        <div id="settings-api-key-group" class="form-group hidden">
+                            <label for="settings-api-key">Gemini API Key <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <i data-lucide="key" class="input-icon"></i>
+                                <input type="password" id="settings-api-key" placeholder="Enter your AIzaSy... key">
+                                <button type="button" id="btn-toggle-key-visibility" class="btn-input-action" title="Toggle visibility">
+                                    <i data-lucide="eye"></i>
+                                </button>
+                            </div>
+                            <small class="help-text">Don't have a key? Get one for free or paid in the <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="settings-model">Gemini Model Choice</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="cpu" class="input-icon"></i>
+                                <select id="settings-model">
+                                    <option value="gemini-1.5-flash" selected>Gemini 1.5 Flash (Super Fast & Responsive)</option>
+                                    <option value="gemini-1.5-pro">Gemini 1.5 Pro (Extremely Detailed & Analytical)</option>
+                                    <option value="gemini-2.5-flash">Gemini 2.5 Flash (Latest High-speed Model)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-actions">
+                            <button type="button" id="btn-cancel-settings" class="btn btn-secondary">Cancel</button>
+                            <button type="submit" id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <!-- Footer Section -->
+        <footer class="app-footer">
+            <p>&copy; 2026 ResuAI Optimizer. Built client-side for maximum security and privacy.</p>
+        </footer>
+    </div>
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>
